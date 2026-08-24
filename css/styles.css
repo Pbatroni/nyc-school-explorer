@@ -1,0 +1,829 @@
+:root {
+  color-scheme: light;
+  --surface-1: #fcfcfb;
+  --page-plane: #f9f9f7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --gridline: #e1e0d9;
+  --baseline: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.1);
+  --delta-good: #006300;
+  --delta-good-bg: rgba(12, 163, 12, 0.12);
+  --delta-bad: #b91c1c; /* darker than the series/status red so small text clears AA on a light tint */
+  --delta-bad-bg: rgba(208, 59, 59, 0.1);
+
+  --series-1: #2a78d6; /* blue — accent / school A / brand */
+  --series-1-text: #1e5fa8; /* darker than --series-1: for text on a light tint (badges), where --series-1 itself falls short of AA */
+  --series-2: #eb6834; /* orange — school B */
+  --series-3: #1baf7a; /* aqua — school C */
+  --context-gray: #898781;
+
+  --header-bg: #0f2745;
+  --header-text: #ffffff;
+  --header-text-muted: #a9c1de;
+
+  --shadow-sm: 0 1px 2px rgba(11, 11, 11, 0.06), 0 1px 1px rgba(11, 11, 11, 0.04);
+  --shadow-md: 0 6px 20px rgba(11, 11, 11, 0.08), 0 2px 6px rgba(11, 11, 11, 0.05);
+  --radius-card: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --page-plane: #0d0d0d;
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --gridline: #2c2c2a;
+    --baseline: #383835;
+    --border: rgba(255, 255, 255, 0.1);
+    --delta-good: #0ca30c;
+    --delta-good-bg: rgba(12, 163, 12, 0.16);
+    --delta-bad: #e66767;
+    --delta-bad-bg: rgba(230, 103, 103, 0.14);
+
+    --series-1: #3987e5;
+    --series-1-text: #6fa8ea; /* lighter than --series-1: better contrast for text on a dark tint */
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --context-gray: #898781;
+
+    --header-bg: #08172c;
+    --header-text: #ffffff;
+    --header-text-muted: #93aecb;
+
+    /* A black drop-shadow barely reads against a near-black surface, so
+       dark mode leans on a subtle light rim (a 1px inset-style ring via
+       box-shadow spread) instead of shadow depth to signal elevation. */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--page-plane);
+  color: var(--text-primary);
+  /* Safety net: nothing in this layout should need to exceed the viewport
+     width, so clip rather than let one stray element force a page-wide
+     horizontal scroll. */
+  overflow-x: hidden;
+}
+
+a {
+  color: var(--series-1);
+}
+
+/* A visible ring for real keyboard navigation everywhere, replacing the
+   browser's inconsistent default outline with one brand-colored version. */
+:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+}
+
+/* #app is focused programmatically on every route change (for screen
+   readers / keyboard position) — that silent focus shouldn't paint a ring
+   around the entire page. :not(:focus-visible) alone isn't reliable here:
+   this browser's :focus-visible heuristic still matches a plain scripted
+   .focus() call, so router.js toggles this class for just that moment
+   instead — the skip-link's own native jump to #app doesn't touch the
+   class, so it still gets a ring via the :focus-visible rule above. */
+#app.js-focus-silent:focus {
+  outline: none;
+}
+
+.app-header {
+  background: var(--header-bg);
+  color: var(--header-text);
+}
+
+.app-shell {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 20px 64px;
+}
+
+.app-header .app-shell {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 0;
+  flex-wrap: wrap;
+}
+
+.app-nav__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  /* Flex items default to min-width:auto, which lets unbroken text force
+     the item (and everything above it) wider than the viewport instead of
+     wrapping. min-width:0 lets it shrink to the container's actual width. */
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.app-nav__mark {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--series-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-nav__brand-text {
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  min-width: 0;
+  flex: 1 1 0%;
+}
+
+.app-nav__brand-text span {
+  color: var(--header-text-muted);
+  font-weight: 400;
+  font-size: 0.8rem;
+  display: block;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.app-nav__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  color: var(--header-text-muted);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+}
+
+.app-nav__status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3fd67a;
+  flex: 0 0 auto;
+}
+
+.app-nav__status--error .app-nav__status-dot {
+  background: var(--delta-bad);
+}
+
+/* Directory */
+.filter-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.filter-row input[type="search"],
+.filter-row select {
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.filter-row input[type="search"]:hover,
+.filter-row select:hover {
+  border-color: var(--series-1);
+}
+
+.filter-row input[type="search"] {
+  flex: 1 1 220px;
+}
+
+.result-count {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+.status-text {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.school-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.school-tile {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+
+.school-tile:has(.school-tile-link:hover),
+.school-tile:has(.school-tile-link:focus-visible) {
+  border-color: var(--series-1);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.school-tile-link {
+  display: block;
+  text-align: left;
+  padding: 14px 34px 12px 16px;
+  text-decoration: none;
+  color: inherit;
+  outline: none;
+  border-radius: inherit;
+}
+
+.school-tile-link h3 {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
+  line-height: 1.3;
+}
+
+.school-tile-link .school-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.school-tile .compare-check {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--series-1);
+  cursor: pointer;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.badge--district {
+  color: var(--text-muted);
+  font-weight: 400;
+  padding-left: 0;
+}
+
+.badge--borough {
+  background: var(--gridline);
+  color: var(--text-secondary);
+}
+
+.badge--type {
+  background: rgba(42, 120, 214, 0.12);
+  color: var(--series-1-text);
+}
+
+/* KPI cards */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 16px 0 28px;
+}
+
+.kpi-tile {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-sm);
+  padding: 16px 18px;
+}
+
+.kpi-tile__label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin: 0 0 8px;
+  font-weight: 500;
+}
+
+.kpi-tile__value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.kpi-tile__delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-top: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.kpi-tile__delta--good {
+  color: var(--delta-good);
+  background: var(--delta-good-bg);
+}
+
+.kpi-tile__delta--bad {
+  color: var(--delta-bad);
+  background: var(--delta-bad-bg);
+}
+
+.kpi-tile__delta--flat {
+  color: var(--text-muted);
+  background: var(--gridline);
+}
+
+/* Chart chrome */
+.chart-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-sm);
+  padding: 18px 18px 16px;
+  margin-bottom: 20px;
+}
+
+.chart-card h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.chart-card__subtitle {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+.chart-container {
+  position: relative;
+}
+
+.chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.chart-empty {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.chart-gridline {
+  stroke: var(--gridline);
+  stroke-width: 1;
+}
+
+.chart-axis-label {
+  fill: var(--text-muted);
+  font-size: 10px;
+}
+
+.chart-line {
+  fill: none;
+  stroke-width: 2;
+}
+
+.chart-line--accent {
+  stroke: var(--series-1);
+}
+
+.chart-line--context {
+  stroke: var(--context-gray);
+  stroke-dasharray: 4 3;
+}
+
+.chart-dot {
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+
+.chart-dot--accent {
+  fill: var(--series-1);
+}
+
+.chart-dot--context {
+  fill: var(--context-gray);
+}
+
+.chart-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.chart-crosshair {
+  stroke: var(--baseline);
+  stroke-width: 1;
+}
+
+.chart-bar {
+  fill: var(--series-1);
+}
+
+.chart-bar--sequential {
+  fill: var(--series-1);
+}
+
+.chart-bar--slot1 {
+  fill: var(--series-1);
+}
+
+.chart-bar--slot2 {
+  fill: var(--series-2);
+}
+
+.chart-bar--slot3 {
+  fill: var(--series-3);
+}
+
+.chart-bar-value {
+  fill: var(--text-secondary);
+  font-size: 11px;
+}
+
+.chart-reference-line {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-legend-swatch {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.chart-legend-swatch--accent {
+  background: var(--series-1);
+}
+
+.chart-legend-swatch--context {
+  background: var(--context-gray);
+}
+
+.chart-tooltip {
+  position: absolute;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  z-index: 5;
+  min-width: 140px;
+}
+
+.chart-tooltip-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+
+.chart-tooltip-key {
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  display: inline-block;
+}
+
+.chart-tooltip-key--accent {
+  background: var(--series-1);
+}
+
+.chart-tooltip-key--context {
+  background: var(--context-gray);
+}
+
+/* Profile / compare */
+.profile-header {
+  margin-bottom: 8px;
+}
+
+.profile-header a {
+  font-size: 0.85rem;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.profile-header a:hover {
+  text-decoration: underline;
+}
+
+.profile-header h2 {
+  margin: 10px 0 6px;
+  font-size: 1.5rem;
+}
+
+.profile-header .school-meta {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+/* Button hierarchy: primary (filled, the one clear call-to-action per row),
+   secondary (outlined, the default action button), ghost (borderless, low-
+   emphasis utility actions like refresh). */
+.btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.05s ease;
+}
+
+.btn:hover {
+  border-color: var(--series-1);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+
+.btn-primary {
+  background: var(--series-1);
+  border-color: var(--series-1);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+  border-color: var(--series-1);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover {
+  border-color: var(--border);
+  background: var(--page-plane);
+}
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+  margin: 16px 0 24px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.subgroup-select {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.compare-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  background: var(--surface-1);
+  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+}
+
+.compare-bar__inner {
+  max-width: 1080px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.compare-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--page-plane);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 6px 4px 10px;
+  font-size: 0.8rem;
+}
+
+.compare-chip button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 2px 4px;
+}
+
+body.has-compare-bar .app-main {
+  padding-bottom: 84px;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 20px;
+  background: var(--surface-1);
+}
+
+.compare-table th,
+.compare-table td {
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--gridline);
+}
+
+.compare-table thead th {
+  color: var(--text-secondary);
+  font-weight: 600;
+  background: var(--page-plane);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.compare-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.compare-table tbody tr:hover {
+  background: var(--page-plane);
+}
+
+.empty-state {
+  padding: 56px 20px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.empty-state p {
+  margin: 0 0 16px;
+  font-size: 0.95rem;
+}
+
+.error-banner {
+  background: var(--delta-bad-bg);
+  border: 1px solid var(--delta-bad);
+  color: var(--delta-bad);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  margin-bottom: 16px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  background: var(--series-1);
+  color: white;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.skip-link:focus {
+  left: 12px;
+  top: 12px;
+  z-index: 10;
+}
+
+/* Loading spinner */
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid var(--gridline);
+  border-top-color: var(--series-1);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.loading-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 56px 20px;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.loading-row .spinner {
+  width: 18px;
+  height: 18px;
+  border-width: 2.5px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .kpi-tile__value {
+    font-size: 1.3rem;
+  }
+
+  .app-nav__status {
+    font-size: 0.72rem;
+  }
+
+  /* Force a vertical stack rather than relying on flex-shrink to fit the
+     brand block and status pill side by side — the shrink/wrap math was
+     still letting the subtitle overflow the viewport on narrow phones. */
+  .app-nav {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .app-nav__brand,
+  .app-nav__status {
+    width: 100%;
+  }
+}
